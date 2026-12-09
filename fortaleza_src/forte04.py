@@ -40,9 +40,12 @@ LARGURA = 20                    # largura do corredor (células)
 GAL_X0, GAL_X1 = 8, L - 6       # extensão das galerias secretas
 ALTURA_PLATAFORMA = 48
 ALTURA_MURETA = 40
+MURETA_Y1 = LARGURA // 2        # a mureta cobre só a metade sul da largura
+DANO_PRIMEIRA, DANO_ONDA = 50, 12  # quem assiste do lado aberto leva ~85 de dano (sobrevive com a vida cheia)
 
 # tags dos setores controlados por script
 TAG_SECRETA, TAG_PLATAFORMA, TAG_MURETA, TAG_PORTA_MOTO, TAG_GALERIA = 10, 11, 12, 13, 14
+TAG_PORTA_A = 15
 TAG_NICHO = {1: 31, 2: 32, 3: 33}
 TAG_EMBOSCADA0 = 40
 
@@ -140,7 +143,7 @@ def criar():
                 "secreta": "STONE2"}
     m.riser = {"plataforma": "METAL", "mureta": "SUPPORT3"}
     m.tags = {"secreta": TAG_SECRETA, "plataforma": TAG_PLATAFORMA, "mureta": TAG_MURETA,
-              "portaMoto": TAG_PORTA_MOTO, "galeria": TAG_GALERIA,
+              "portaMoto": TAG_PORTA_MOTO, "galeria": TAG_GALERIA, "portaA": TAG_PORTA_A,
               "nicho1": TAG_NICHO[1], "nicho2": TAG_NICHO[2], "nicho3": TAG_NICHO[3]}
     TRANCA = {"portaA": 130, "portaSaida": 131}   # qualquer chave azul / qualquer amarela
 
@@ -170,10 +173,11 @@ def criar():
     # ------------------------------------------------------------------
     # Mureta, abrigo de controle, nichos dos interruptores e garagem
     # ------------------------------------------------------------------
-    m.rect(L, 0, L + 1, LARGURA - 2, "mureta")
-    m.rect(L, LARGURA - 2, L + 1, LARGURA, "abrigo")              # passagem estreita ao norte
+    # a mureta cobre metade da largura: atrás dela, proteção; do lado norte, vista livre
+    m.rect(L, 0, L + 1, MURETA_Y1, "mureta")
+    m.rect(L, MURETA_Y1, L + 1, LARGURA, "abrigo")
     m.rect(L + 1, 0, L + 14, LARGURA, "abrigo")
-    for n, y in ((1, 5), (2, 9), (3, 13)):
+    for n, y in ((1, 1), (2, 4), (3, 7)):                         # interruptores do lado protegido
         m.rect(L + 14, y, L + 15, y + 2, f"nicho{n}")
     m.rect(L + 5, -1, L + 9, 0, "portaMoto")
     m.rect(L + 4, -7, L + 10, -1, "garagem")
@@ -300,11 +304,21 @@ def criar():
             grupo.append((2, 1, IMP))
         for (dx, dy, t) in grupo:
             mons.append((x + dx, y + dy, t))
+    # labirinto com 20% menos inimigos: tira um de cada cinco
+    mons = [mn for n, mn in enumerate(mons) if n % 5 != 4]
     # corredor: grupos espalhados pelas três faixas centrais (as plataformas ficam fora)
+    corr = []
     for x in range(20, L - 10, 12):
         for k, y in enumerate((8, 10, 12)):
             if (x // 12 + k) % 2 == 0:
-                mons.append((x + k, y, DEMON if (x // 12 + k) % 9 == 0 else IMP))
+                corr.append((x + k, y, DEMON if (x // 12 + k) % 9 == 0 else IMP))
+    # +50% no corredor: mais inimigos entre os grupos, nas faixas 7 e 13
+    extras = [(x + 6, 7 if (x // 12) % 2 else 13, DEMON if (x // 12) % 5 == 0 else IMP)
+              for x in range(20, L - 10, 12)]
+    n_extra = (len(corr) + 1) // 2
+    passo = len(extras) / n_extra
+    corr += [extras[int(i * passo)] for i in range(n_extra)]
+    mons += corr
     for (x, y, t) in mons:
         assert (x, y) in m.grid, f"monstro fora do mapa em {(x, y)}"
         m.thing(x, y, t, 0)
@@ -374,7 +388,7 @@ def criar():
 
     m.dados = {
         "plataformas": plataformas, "emboscadas": emboscadas, "barris": barris,
-        "chave": (kx + 4, ky + 4), "monstros": len(mons),
+        "chave": (kx + 4, ky + 4), "monstros": len(mons), "corredor": len(corr),
     }
     return m
 
@@ -406,11 +420,15 @@ class Forte04Dados
 	const TAG_MURETA = {TAG_MURETA};
 	const TAG_PORTA_MOTO = {TAG_PORTA_MOTO};
 	const TAG_GALERIA = {TAG_GALERIA};
+	const TAG_PORTA_A = {TAG_PORTA_A};
 	const TAG_NICHO1 = {TAG_NICHO[1]};
 	const TAG_NICHO2 = {TAG_NICHO[2]};
 	const TAG_NICHO3 = {TAG_NICHO[3]};
 	const ALTURA_PLATAFORMA = {ALTURA_PLATAFORMA};
 	const ALTURA_MURETA = {ALTURA_MURETA};
+	const MURETA_Y1 = {MURETA_Y1 * S};          // ao sul disto, atrás da mureta, o jogador está protegido
+	const DANO_PRIMEIRA = {DANO_PRIMEIRA};
+	const DANO_ONDA = {DANO_ONDA};
 	static const double PLAT_X[] = {{ {px} }};
 	static const double PLAT_Y[] = {{ {py} }};
 	static const int EMB_TAG[] = {{ {etag} }};

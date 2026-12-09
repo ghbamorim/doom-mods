@@ -75,6 +75,7 @@ class Forte04Eventos : EventHandler
 	bool explodiuCedo;
 	bool hordasBloqueadas;
 	bool avisouChave;
+	bool impsPendentes;
 	double frente;
 	Array<Actor> barris;
 	Array<bool> emboscadaAberta;
@@ -91,9 +92,23 @@ class Forte04Eventos : EventHandler
 		return a && (a is "ExplosiveBarrel" || (classeBarril && a.GetClass() == classeBarril));
 	}
 
-	static bool Abrigado(Actor a)
+	// área de controle: daqui para leste. A mureta cobre só a metade sul dela.
+	static bool NaAreaDeControle(Actor a)
 	{
 		return a.pos.x >= Forte04Dados.CORR_X1;
+	}
+
+	static bool Abrigado(Actor a)
+	{
+		return NaAreaDeControle(a) && a.pos.y < Forte04Dados.MURETA_Y1;
+	}
+
+	// quem assiste do lado aberto leva o impacto das primeiras explosões
+	void Impacto(PlayerPawn pm, int dano)
+	{
+		if (pm.health <= 0 || !NaAreaDeControle(pm) || Abrigado(pm)) return;
+		pm.DamageMobj(null, null, dano, 'OndaMortal', DMG_FORCED);
+		pm.A_Quake(8, 10, 0, 4000, "");
 	}
 
 	static bool NoCorredor(Actor a)
@@ -248,7 +263,7 @@ class Forte04Eventos : EventHandler
 			}
 		}
 		pm.A_Quake(3, 35 * 6, 0, 30000, "world/quake");
-		Mensagem(pm, "\cgAS PAREDES DO CORREDOR ESTAO SE ABRINDO!\c-\nFique atras da mureta.", 5);
+		Mensagem(pm, "\cgAS PAREDES DO CORREDOR ESTAO SE ABRINDO!\c-\nAtras da mureta voce fica protegido.\nDo lado aberto, assiste de perto... por sua conta e risco.", 5);
 	}
 
 	void TickRevelando(PlayerPawn pm)
@@ -265,7 +280,7 @@ class Forte04Eventos : EventHandler
 			estado = E_PRONTO;
 			LuzTag(Forte04Dados.TAG_GALERIA, 208);
 			LuzTag(Forte04Dados.TAG_NICHO2, 224);
-			Mensagem(pm, "Galerias abertas e plataformas no alto.\n\cdO segundo interruptor esta liberado.");
+			Mensagem(pm, "Galerias abertas e plataformas no alto.\n\cdO segundo interruptor esta liberado.\c-\nProteja-se atras da mureta ou assista do lado aberto.");
 		}
 	}
 
@@ -297,9 +312,11 @@ class Forte04Eventos : EventHandler
 			}
 			pm.A_StartSound("world/barrelx", CHAN_AUTO, CHANF_OVERLAP, 1., ATTN_NONE);
 			primeiro.DamageMobj(pm, pm, 1000, 'None');
-			// quem estiver fora do abrigo, perto da primeira explosão, não sobrevive
-			if (!Abrigado(pm) && pm.Distance2D(primeiro) < 900)
+			// no corredor, perto da primeira explosão, ninguém sobrevive;
+			// do lado aberto da área de controle o impacto é forte, mas dá para aguentar
+			if (!NaAreaDeControle(pm) && pm.Distance2D(primeiro) < 900)
 				pm.DamageMobj(null, null, 1000, 'OndaMortal', DMG_FORCED);
+			else Impacto(pm, Forte04Dados.DANO_PRIMEIRA);
 		}
 		pm.A_Quake(6, 35 * 2, 0, 30000, "");
 		Mensagem(pm, "\cgREACAO EM CADEIA!\c-", 3);
@@ -341,7 +358,8 @@ class Forte04Eventos : EventHandler
 			}
 		}
 		// o jogador fora do abrigo, alcançado pela onda, morre
-		if (!Abrigado(pm) && NoCorredor(pm) && pm.pos.x >= frente - 64 && pm.health > 0)
+		if (frente > Forte04Dados.CORR_X1 - 1200 && level.time % 18 == 0) Impacto(pm, Forte04Dados.DANO_ONDA);
+		if (!NaAreaDeControle(pm) && NoCorredor(pm) && pm.pos.x >= frente - 64 && pm.health > 0)
 			pm.DamageMobj(null, null, 1000, 'OndaMortal', DMG_FORCED);
 		// tremor: forte perto da frente, fraco longe
 		if (level.time % 18 == 0)
@@ -374,6 +392,19 @@ class Forte04Eventos : EventHandler
 		}
 		level.ExecuteSpecial(20, pm, null, false, Forte04Dados.TAG_PLATAFORMA, 16, Forte04Dados.ALTURA_PLATAFORMA); // Floor_LowerByValue
 		level.ExecuteSpecial(20, pm, null, false, Forte04Dados.TAG_MURETA, 16, Forte04Dados.ALTURA_MURETA);
+		// a porta azul fecha: quem ficou no labirinto não volta ao corredor
+		level.ExecuteSpecial(10, pm, null, false, Forte04Dados.TAG_PORTA_A, 64);       // Door_Close
+		impsPendentes = true;
+		LuzTag(Forte04Dados.TAG_NICHO3, 224);
+		if (comMensagem) Mensagem(pm, "A onda chegou ao inicio do corredor.\n\cdO terceiro interruptor esta liberado.", 5);
+	}
+
+	// os 10 imps da corrida final; na fúria ninguém novo surge, então esperam ela passar
+	void SoltarImps(PlayerPawn pm)
+	{
+		let fc = FuriaControle(pm.FindInventory("FuriaControle"));
+		if (fc && fc.emFuria) return;
+		impsPendentes = false;
 		for (int i = 0; i < Forte04Dados.IMP_X.Size(); i++)
 		{
 			vector2 xy = (Forte04Dados.IMP_X[i], Forte04Dados.IMP_Y[i]);
@@ -381,8 +412,6 @@ class Forte04Eventos : EventHandler
 			let m = Actor.Spawn("DoomImp", (xy, s.floorplane.ZatPoint(xy)), ALLOW_REPLACE);
 			if (m && !m.TestMobjLocation()) { m.ClearCounters(); m.Destroy(); }
 		}
-		LuzTag(Forte04Dados.TAG_NICHO3, 224);
-		if (comMensagem) Mensagem(pm, "A onda chegou ao inicio do corredor.\n\cdO terceiro interruptor esta liberado.", 5);
 	}
 
 	// ----- emboscadas do labirinto -----
@@ -412,6 +441,7 @@ class Forte04Eventos : EventHandler
 		let pm = Jogador();
 		if (!pm) return;
 		if (level.time % 5 == 0) TickEmboscadas(pm);
+		if (impsPendentes) SoltarImps(pm);
 		switch (estado)
 		{
 		case E_REVELANDO: TickRevelando(pm); break;

@@ -6,7 +6,7 @@ A Doom II / GZDoom map about a pacifist Doomguy. He starts unarmed and has to cr
 
 When he gets cornered, his **STRESS** bar fills up. When it is full, **FURY MODE** kicks in. He becomes invulnerable, goes berserk and gets the super shotgun, minigun and rocket launcher. With Brutal Doom v21 he can also kick, grab enemies and perform fatalities.
 
-While fury lasts, no new enemies appear, so he can clear everyone already on the map. New enemies start appearing and attacking again only 15 seconds after fury ends. This applies to every level.
+Fury has no timer. It ends only when 80% of the enemies that were in the scene when it started (those within hunting range of the player) are dead; the bar shows how many are left. While fury lasts, no new enemies appear, only the ones that already existed. New enemies start appearing and attacking again 15 seconds after fury ends. As a safety net, fury also ends if 30 seconds pass without a single one of those enemies dying. This applies to every level.
 
 ## A Estrada (map FORTE02)
 
@@ -33,10 +33,10 @@ The third level follows FORTE02. It works with plain Doom 2, but the motorbike r
 
 1. **The labyrinth.** You start in a small room next to a locked **blue door**. To the west lies a large maze with loops, open-air arenas, dark rooms and hidden closets that burst open with an ambush when you walk past. The **blue keycard** is in the farthest room, and picking it up opens two more closets around it. Bring it back and open the blue door.
 2. **The great corridor.** Behind the door is a very long, wide, straight corridor full of hordes. At its far end is a control room with three switches, the **yellow keycard** and a closed garage.
-3. **Switch 1.** Both corridor walls slide open along the whole length, revealing galleries packed with explosive barrels. Platforms rise from the floor carrying more barrels, and a low wall rises in front of the control room. Stay behind it.
-4. **Switch 2** works only after the walls and platforms finish moving. It blows up the barrel nearest the control room and sends a chain reaction rolling down the whole corridor, from the far end back to the entrance. Every enemy in the corridor dies. So do you, if you are not behind the low wall.
+3. **Switch 1.** Both corridor walls slide open along the whole length, revealing galleries packed with explosive barrels. Platforms rise from the floor carrying more barrels, and a low wall rises in front of the control room. The wall covers only half of the room's width: stay behind it to be safe, or watch the show from the open half at your own risk.
+4. **Switch 2** works only after the walls and platforms finish moving. It blows up the barrel nearest the control room and sends a chain reaction rolling down the whole corridor, from the far end back to the entrance. Every enemy in the corridor dies. So do you, if you are still in the corridor. Watching from the open half of the control room costs about 90 health: you survive only if your health is nearly full.
 5. **Switch 3** works only after the chain reaction ends. It opens the garage with the motorbike.
-6. **The run back.** Grab the yellow key, ride the bike back down the corridor and ram the yellow exit door, next to the blue door. No new hordes appear after switch 2, only ten lone imps along the way.
+6. **The run back.** Grab the yellow key, ride the bike back down the corridor and ram the yellow exit door, next to the blue door. No new hordes appear after switch 2, only ten lone imps along the way, and the blue door closes so nothing else wanders in from the labyrinth.
 
 Switches must be used in order; pressing one too early only shows a message. Enemy fire cannot set the barrels off, but your own shots can. If you blow them up early, switch 2 just clears the corridor and unlocks switch 3.
 
