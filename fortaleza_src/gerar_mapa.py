@@ -4,6 +4,7 @@ Gera os mapas da "Fortaleza Antiga" (formato UDMF) e empacota tudo em fortaleza.
 Uso:  python gerar_mapa.py
   FORTE01 - a fortaleza (forte01.py)
   FORTE02 - a garagem e a estrada (forte02.py)
+  FORTE04 - o labirinto e o grande corredor (forte04.py)
 O desenho em grade fica em mapa_grade.py.
 """
 import os
@@ -12,6 +13,7 @@ import zipfile
 
 import forte01
 import forte02
+import forte04
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
@@ -40,13 +42,16 @@ def ler_nomes_doom2():
 texs, flats = ler_nomes_doom2()
 mapas_wad = {}
 resumo = []
-for modulo in (forte01, forte02):
+zscript_gerado = {}
+for modulo in (forte01, forte02, forte04):
     mapa = modulo.criar()
     dados_wad, stats, t_usadas, f_usados = mapa.wad()
     assert mapa.linhas_especiais >= 1, f"{mapa.nome}: nenhuma linha especial (saída) foi criada"
     faltando = (t_usadas - texs) | (f_usados - flats)
     assert not faltando, f"{mapa.nome}: texturas inexistentes no DOOM2.WAD: {sorted(faltando)}"
     mapas_wad[mapa.nome] = dados_wad
+    if hasattr(modulo, "dados_zscript"):
+        zscript_gerado[f"{mapa.nome.lower()}_dados.zs"] = modulo.dados_zscript(mapa)
     resumo.append(stats)
 
 # --------------------------------------------------------------------------
@@ -145,7 +150,9 @@ pk3 = os.path.join(RAIZ, "fortaleza.pk3")
 with zipfile.ZipFile(pk3, "w", zipfile.ZIP_DEFLATED) as z:
     for nome, dados in mapas_wad.items():
         z.writestr(f"maps/{nome}.wad", dados)
-    for nome in ("ZSCRIPT.zs", "musicas.zs", "MAPINFO.txt", "LANGUAGE.txt"):
+    for nome, texto in zscript_gerado.items():
+        z.writestr(nome, texto)
+    for nome in ("ZSCRIPT.zs", "musicas.zs", "forte04.zs", "MAPINFO.txt", "LANGUAGE.txt"):
         caminho = os.path.join(AQUI, nome)
         if os.path.exists(caminho):
             z.write(caminho, nome)

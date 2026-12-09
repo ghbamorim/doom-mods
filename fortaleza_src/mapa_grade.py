@@ -17,6 +17,7 @@ class Mapa:
         self.setores = {}   # nome: (floor, ceil, chão, teto, parede, luz)
         self.riser = {}     # setor -> textura de degrau (bottom) vista pelos vizinhos
         self.portas = {}    # setor de porta -> textura da face da porta
+        self.tags = {}      # setor -> tag (id do setor no UDMF), para efeitos por script
         self.grid = {}
         self.things = []
         # função (p0, p1, frente, trás) -> dict com special/flags/"texturemiddle" ou None
@@ -32,9 +33,10 @@ class Mapa:
                 else:
                     self.grid[(x, y)] = key
 
-    def thing(self, cx, cy, t, ang=0, args=None):
+    def thing(self, cx, cy, t, ang=0, args=None, flags=None):
+        """flags: campos extras do UDMF, por exemplo {"ambush": True}."""
         self.things.append((cx * S + S / 2 if isinstance(cx, int) else cx * S,
-                            cy * S + S / 2 if isinstance(cy, int) else cy * S, t, ang, args))
+                            cy * S + S / 2 if isinstance(cy, int) else cy * S, t, ang, args, flags))
 
     # ----- geometria -----
     def _arestas(self):
@@ -185,7 +187,7 @@ class Mapa:
             linhas_b.append("}")
             return "\n".join(linhas_b)
 
-        for (x, y, t, ang, args) in self.things:
+        for (x, y, t, ang, args, flags) in self.things:
             campos = {
                 "x": float(x), "y": float(y), "angle": int(ang), "type": t,
                 "skill1": True, "skill2": True, "skill3": True, "skill4": True, "skill5": True,
@@ -194,6 +196,7 @@ class Mapa:
             }
             for i, a in enumerate(args or ()):
                 campos[f"arg{i}"] = a
+            campos.update(flags or {})
             out.append(bloco("thing", campos))
         for (vx, vy) in vertices:
             out.append(bloco("vertex", {"x": float(vx * S), "y": float(vy * S)}))
@@ -203,10 +206,13 @@ class Mapa:
             out.append(bloco("sidedef", sd))
         for k in chaves:
             fl, ce, ff, cf, wt, li = self.setores[k]
-            out.append(bloco("sector", {
+            campos = {
                 "heightfloor": fl, "heightceiling": ce, "texturefloor": ff,
                 "textureceiling": cf, "lightlevel": li,
-            }))
+            }
+            if k in self.tags:
+                campos["id"] = self.tags[k]
+            out.append(bloco("sector", campos))
         textmap = "\n".join(out) + "\n"
 
         texturas = {v for sd in sidedefs for k, v in sd.items() if k.startswith("texture")}

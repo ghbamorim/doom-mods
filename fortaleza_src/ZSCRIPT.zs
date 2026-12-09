@@ -1,6 +1,8 @@
 version "4.12"
 
 #include "musicas.zs"
+#include "forte04_dados.zs"
+#include "forte04.zs"
 
 // =====================================================================
 //  FORTALEZA ANTIGA  -  o Doomguy pacifista
@@ -170,6 +172,8 @@ class FuriaControle : Inventory
 	override void ModifyDamage(int damage, Name damageType, out int newdamage, bool passive, Actor inflictor, Actor source, int flags)
 	{
 		if (!passive || damage <= 0 || !owner) return;
+		// FORTE04: a onda de explosões mata quem estiver fora do abrigo, mesmo em fúria
+		if (damageType == 'OndaMortal') { newdamage = damage; return; }
 		if (emFuria)
 		{
 			newdamage = 0;
@@ -771,6 +775,9 @@ class FortalezaHandler : EventHandler
 		if (level.time % 35 != 0) return;
 		double prog = Progresso(p);
 		int vivosPerto = AticarDemonios(p);
+
+		// FORTE04: depois do segundo interruptor não surgem mais hordas
+		if (Forte04Eventos.SemHordas()) return;
 
 		if (level.time < semHordasAte)
 		{
