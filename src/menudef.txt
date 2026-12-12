@@ -24,6 +24,9 @@ OptionMenu "CoopFinderOptions"
 	Option "Tecla Usar renasce perto do aliado", "coopfind_respawnnear", "YesNo"
 	Option "Permitir renascer perto (anfitrião)", "coopfind_allowrespawn", "YesNo"
 	StaticText " "
+	StaticText "Chaves", 1
+	Option "Chaves compartilhadas (anfitrião)", "coopfind_sharekeys", "YesNo"
+	StaticText " "
 	StaticText "Tela", 1
 	Slider "Tamanho dos marcadores", "coopfind_scale", 0.5, 2.5, 0.25, 2
 }

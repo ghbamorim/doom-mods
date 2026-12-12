@@ -8,6 +8,9 @@ Mod em ZScript para jogar **Brutal Doom v21** em cooperativo (2 a 8 jogadores) n
 | **B** | Chamar aliados: por 5 s você aparece piscando na tela de todos, com aviso "Fulano está chamando!" e som |
 | **Y** | (morto) Renascer ao lado do aliado vivo mais próximo |
 
+Além disso, **as chaves são compartilhadas**: quando um jogador pega uma chave, todos recebem,
+e quem morre e renasce recebe as chaves de volta (opção do anfitrião `coopfind_sharekeys`, ligada por padrão).
+
 Os comandos passam por `netevent`, então a partida não dessincroniza. As teclas ficam
 configuráveis em *Opções > Customize Controls > Coop Finder* e em *Opções > Coop Finder (aliados)*.
 As teclas padrão não conflitam com as do Brutal Doom (Q, R, F, G, H, V, N, J, K, X, O).

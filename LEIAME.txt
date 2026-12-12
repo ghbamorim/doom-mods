@@ -13,6 +13,10 @@ O que o mod faz
   * RENASCER PERTO DE UM ALIADO: quando você morre, aparece na tela a
     opção de renascer ao lado do aliado vivo mais próximo de onde você
     morreu, em vez de voltar para o começo do mapa.
+  * CHAVES COMPARTILHADAS: quando alguém pega uma chave, todos os
+    jogadores recebem a mesma chave ("Ana pegou a chave azul (vale para
+    todos)"). Quem morre e renasce recebe as chaves de volta na hora,
+    tanto pelo Y quanto pelo Usar.
 
 Tudo passa por "netevent": todos os PCs executam o comando no mesmo
 tic, então a partida não dessincroniza.
@@ -38,11 +42,14 @@ OPÇÕES (Opções > Coop Finder (aliados))
     o seu).
   * Permitir renascer perto (anfitrião): o anfitrião pode desligar o
     renascimento perto de aliados para a partida inteira.
+  * Chaves compartilhadas (anfitrião): liga/desliga o compartilhamento
+    de chaves (vem ligado).
   * Tamanho dos marcadores.
 
   Pelo console (tecla `):
     coopfind_respawnnear 1      Usar = renascer perto do aliado
     coopfind_allowrespawn 0     (anfitrião) desliga o recurso
+    coopfind_sharekeys 0        (anfitrião) desliga as chaves compartilhadas
     coopfind_scale 1.5          marcadores maiores
 
 COMO JOGAR EM COOP (2 a 8 jogadores)

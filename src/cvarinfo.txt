@@ -1,6 +1,8 @@
 // Coop Finder
 // Anfitriao: permite renascer perto de um aliado
 server bool coopfind_allowrespawn = true;
+// Anfitriao: chaves compartilhadas entre todos e mantidas apos renascer
+server bool coopfind_sharekeys = true;
 // Cada jogador: a tecla "Usar" (morto) tambem renasce perto do aliado
 user bool coopfind_respawnnear = false;
 // Tamanho dos marcadores/textos

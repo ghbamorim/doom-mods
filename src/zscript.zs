@@ -8,6 +8,9 @@ version "4.10"
 //    coopfind_ping     - mostra VOCE para todos os aliados por 5 s
 //    coopfind_respawn  - (morto) renasce perto do aliado vivo mais proximo
 //
+//  Chaves compartilhadas: quando um jogador pega uma chave, todos recebem;
+//  quem morre e renasce recebe as chaves de volta (cvar coopfind_sharekeys).
+//
 //  Todos os comandos chegam via netevent (NetworkProcess), executados
 //  igualmente em todas as maquinas, entao a partida nao dessincroniza.
 //  Tudo que e desenho fica no RenderOverlay (escopo ui, nao altera o jogo).
@@ -29,6 +32,7 @@ class CoopFinderHandler : EventHandler
 	bool hasDeathPos[MAXPLAYERS];
 	int respawnMsgUntil[MAXPLAYERS];    // aviso "renasceu perto de ..."
 	int respawnMsgAlly[MAXPLAYERS];     // -1 = falhou
+	Array<Class<Inventory> > sharedKeys; // chaves ja encontradas neste mapa
 
 	override void OnRegister()
 	{
@@ -69,6 +73,75 @@ class CoopFinderHandler : EventHandler
 	}
 
 	// =========================================================
+	//  Chaves compartilhadas
+	//  Roda em escopo play, na mesma ordem em todas as maquinas
+	//  (jogadores por indice, inventario na ordem da lista), entao
+	//  nao dessincroniza.
+	// =========================================================
+	override void WorldTick()
+	{
+		if (level.maptime % 5 == 0) ShareKeys();
+	}
+
+	clearscope bool KeySharingOn()
+	{
+		if (!multiplayer || deathmatch) return false;
+		CVar cv = CVar.FindCVar("coopfind_sharekeys");
+		return !cv || cv.GetBool();
+	}
+
+	bool IsSharedKey(Class<Inventory> cls)
+	{
+		for (int k = 0; k < sharedKeys.Size(); k++)
+			if (sharedKeys[k] == cls) return true;
+		return false;
+	}
+
+	// Nome em portugues (sem acentos: a fonte da HUD nao tem todos)
+	clearscope String KeyName(Inventory it)
+	{
+		if (it is "BlueCard")    return "chave azul";
+		if (it is "YellowCard")  return "chave amarela";
+		if (it is "RedCard")     return "chave vermelha";
+		if (it is "BlueSkull")   return "caveira azul";
+		if (it is "YellowSkull") return "caveira amarela";
+		if (it is "RedSkull")    return "caveira vermelha";
+		return "chave " .. it.GetTag();
+	}
+
+	void ShareKeys()
+	{
+		if (!KeySharingOn()) return;
+
+		// 1) Registra toda chave que algum jogador tenha (vivo ou o corpo
+		//    de quem acabou de morrer). Fica registrada ate o fim do mapa.
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (!playeringame[i] || !players[i].mo) continue;
+			for (Inventory it = players[i].mo.Inv; it; it = it.Inv)
+			{
+				if (!it.bIsKeyItem) continue;
+				Class<Inventory> cls = it.GetClass();
+				if (IsSharedKey(cls)) continue;
+				sharedKeys.Push(cls);
+				Console.Printf("\cd%s pegou a %s (vale para todos)",
+				               players[i].GetUserName(), KeyName(it));
+			}
+		}
+
+		// 2) Entrega a quem esta vivo e ainda nao tem (inclui quem renasceu)
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (!playeringame[i] || players[i].playerstate != PST_LIVE) continue;
+			Actor mo = players[i].mo;
+			if (!mo || mo.health <= 0) continue;
+			for (int k = 0; k < sharedKeys.Size(); k++)
+				if (!mo.FindInventory(sharedKeys[k]))
+					mo.GiveInventoryType(sharedKeys[k]);
+		}
+	}
+
+	// =========================================================
 	//  Morte / respawn
 	// =========================================================
 	override void PlayerDied(PlayerEvent e)
@@ -84,6 +157,9 @@ class CoopFinderHandler : EventHandler
 	{
 		int p = e.PlayerNumber;
 		if (p < 0 || p >= MAXPLAYERS) return;
+
+		// Devolve as chaves na hora (sem esperar o proximo WorldTick)
+		ShareKeys();
 
 		bool want = wantNearRespawn[p];
 		wantNearRespawn[p] = false;
