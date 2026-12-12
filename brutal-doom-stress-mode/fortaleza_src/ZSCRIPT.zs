@@ -1,6 +1,8 @@
 version "4.12"
 
 #include "musicas.zs"
+#include "forte04_dados.zs"
+#include "forte04.zs"
 
 // =====================================================================
 //  FORTALEZA ANTIGA  -  o Doomguy pacifista
@@ -75,7 +77,10 @@ class PontoDeHorda : Actor
 // ---------------------------------------------------------------------
 class FuriaControle : Inventory
 {
-	const FURIA_DURACAO   = 35 * 22;   // 22 segundos de fúria
+	const FURIA_META      = 0.8;       // a fúria só passa com 80% dos inimigos da ativação mortos
+	const FURIA_RAIO      = 2400;      // inimigos contados: os que o diretor manda atrás do jogador
+	const FURIA_MINIMA    = 35 * 4;    // duração mínima da fúria
+	const FURIA_SEM_AVANCO = 35 * 30;  // segurança: 30 s sem nenhuma morte encerra a fúria
 	const DANO_FATOR      = 0.07;      // só 7% do dano chega ao jogador
 	const DANO_MAX_HIT    = 2;         // no máximo 2 de vida por golpe
 	const RAIO_PERTO      = 288;
@@ -85,7 +90,11 @@ class FuriaControle : Inventory
 	const AGARRAR_TEMPO   = 35 * 3;    // tempo tentando agarrar no início da fúria
 
 	double raiva;          // 0..100
-	int    furiaTics;
+	int    furiaTics;      // tics desde o início da fúria
+	Array<Actor> alvosFuria; // inimigos vivos quando a fúria começou
+	int    metaFuria;      // quantos deles precisam morrer
+	int    mortosFuria;
+	int    ultimoAvanco;   // furiaTics da última morte contada
 	int    furiaExtra;     // tempo extra esperando terminar golpe/gatilho
 	bool   emFuria;
 	int    furias;         // quantas fúrias já aconteceram
@@ -170,6 +179,8 @@ class FuriaControle : Inventory
 	override void ModifyDamage(int damage, Name damageType, out int newdamage, bool passive, Actor inflictor, Actor source, int flags)
 	{
 		if (!passive || damage <= 0 || !owner) return;
+		// FORTE04: a onda de explosões mata quem estiver fora do abrigo, mesmo em fúria
+		if (damageType == 'OndaMortal') { newdamage = damage; return; }
 		if (emFuria)
 		{
 			newdamage = 0;
@@ -420,8 +431,9 @@ class FuriaControle : Inventory
 	{
 		emFuria = true;
 		furias++;
-		furiaTics = FURIA_DURACAO;
+		furiaTics = 0;
 		furiaExtra = 0;
+		MarcarAlvos(pm);
 		raiva = 100;
 		travada = null;
 		jaTravou = false;
@@ -456,6 +468,40 @@ class FuriaControle : Inventory
 		pm.A_Print("\cgCHEGA!  O STRESS EXPLODIU!", 3);
 	}
 
+	// Os inimigos do cenário no momento da fúria. Nenhum inimigo novo surge durante a
+	// fúria; ela só passa quando 80% destes estiverem mortos.
+	void MarcarAlvos(PlayerPawn pm)
+	{
+		alvosFuria.Clear();
+		let it = ThinkerIterator.Create("Actor");
+		Actor m;
+		while (m = Actor(it.Next()))
+		{
+			if (!m.bIsMonster || !m.bCountKill || m.bFriendly || m.health <= 0) continue;
+			if (m.Distance2D(pm) > FURIA_RAIO) continue;
+			alvosFuria.Push(m);
+		}
+		metaFuria = int(ceil(alvosFuria.Size() * FURIA_META));
+		mortosFuria = 0;
+		ultimoAvanco = 0;
+	}
+
+	clearscope int FaltamNaFuria() { return max(0, metaFuria - mortosFuria); }
+
+	bool FuriaCumprida()
+	{
+		furiaTics++;
+		int mortos = 0;
+		for (int i = 0; i < alvosFuria.Size(); i++)
+			if (!alvosFuria[i] || alvosFuria[i].health <= 0) mortos++;
+		if (mortos > mortosFuria) ultimoAvanco = furiaTics;
+		mortosFuria = mortos;
+		raiva = metaFuria > 0 ? 100. * FaltamNaFuria() / metaFuria : 0.;
+		if (furiaTics < FURIA_MINIMA) return false;
+		if (mortosFuria >= metaFuria) return true;
+		return furiaTics - ultimoAvanco > FURIA_SEM_AVANCO;
+	}
+
 	// Troca de arma imediata (sem esperar a animação de abaixar as mãos vazias).
 	void TrocarArmaNaHora(PlayerPawn pm, Weapon w)
 	{
@@ -477,7 +523,7 @@ class FuriaControle : Inventory
 	{
 		pm.GiveInventory("PowerInfiniteAmmo", 1);
 		let inf = Powerup(pm.FindInventory("PowerInfiniteAmmo"));
-		if (inf) inf.EffectTics = furiaTics + 35 * 40;
+		if (inf) inf.EffectTics = 35 * 60;
 	}
 
 	// Recarrega só a munição das armas da fúria (não mexe em fichas do Brutal Doom,
@@ -526,12 +572,7 @@ class FuriaControle : Inventory
 		VerificarGatilho(pm);
 		EncherMunicao(pm);
 
-		if (furiaTics > 0)
-		{
-			furiaTics--;
-			raiva = 100. * furiaTics / FURIA_DURACAO;
-			return;
-		}
+		if (!FuriaCumprida()) return;
 		// espera o gatilho soltar (até 30 s) e golpes/fatalities terminarem (até 4 s)
 		if (travada && furiaExtra < 35 * 30) { furiaExtra++; return; }
 		if (!(pm.player.WeaponState & WF_WEAPONREADY) && furiaExtra < 35 * 4) { furiaExtra++; return; }
@@ -544,12 +585,7 @@ class FuriaControle : Inventory
 		travada = null;
 		agarrarTics = 0;
 		MunicaoVeiculo(pm, true);
-		if (furiaTics > 0)
-		{
-			furiaTics--;
-			raiva = 100. * furiaTics / FURIA_DURACAO;
-			return;
-		}
+		if (!FuriaCumprida()) return;
 		EncerrarFuria(pm);
 	}
 
@@ -678,6 +714,7 @@ class FuriaControle : Inventory
 	void EncerrarFuria(PlayerPawn pm)
 	{
 		emFuria = false;
+		alvosFuria.Clear();
 		raiva = 0;
 		carencia = 35 * 4;
 		travada = null;
@@ -771,6 +808,9 @@ class FortalezaHandler : EventHandler
 		if (level.time % 35 != 0) return;
 		double prog = Progresso(p);
 		int vivosPerto = AticarDemonios(p);
+
+		// FORTE04: depois do segundo interruptor não surgem mais hordas
+		if (Forte04Eventos.SemHordas()) return;
 
 		if (level.time < semHordasAte)
 		{
@@ -986,7 +1026,7 @@ class FortalezaHandler : EventHandler
 		Color c = fc.emFuria ? Color(255, 255, 60, 0) : Color(255, 170 + int(85 * frac), int(140 * (1 - frac)), 0);
 		if (frac > 0) Screen.Clear(x, y, x + int(bw * frac), y + bh, c);
 
-		String rotulo = fc.emFuria ? "F U R I A !" : "STRESS";
+		String rotulo = fc.emFuria ? String.Format("F U R I A !  -  faltam %d", fc.FaltamNaFuria()) : "STRESS";
 		if (!fc.emFuria && fc.perto >= 3) rotulo = String.Format("STRESS  -  cercado por %d", fc.perto);
 		int tw = SmallFont.StringWidth(rotulo) * CleanXfac;
 		Screen.DrawText(SmallFont, fc.emFuria ? Font.CR_YELLOW : Font.CR_RED,

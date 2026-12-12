@@ -1,6 +1,6 @@
 gameinfo
 {
-	AddEventHandlers = "FortalezaHandler"
+	AddEventHandlers = "FortalezaHandler", "Forte04Eventos"
 }
 
 DoomEdNums
@@ -21,6 +21,15 @@ map FORTE02 "A Estrada"
 {
 	sky1 = "SKY1", 0
 	music = "D_DEAD"
+	next = "FORTE04"
+	par = 0
+	author = "Fortaleza Pacifista"
+}
+
+map FORTE04 "O Grande Corredor"
+{
+	sky1 = "SKY3", 0
+	music = "D_IN_CIT"
 	next = "EndGameC"
 	par = 0
 	author = "Fortaleza Pacifista"
