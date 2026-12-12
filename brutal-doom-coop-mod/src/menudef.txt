@@ -1,0 +1,32 @@
+// Coop Finder - submenu em Opcoes (AddOptionMenu so acrescenta um item)
+// GZDoom 4.x tem o menu simples (padrao) e o completo; entra nos dois.
+AddOptionMenu "OptionsMenuSimple"
+{
+	StaticText " "
+	Submenu "Coop Finder (aliados)", "CoopFinderOptions"
+}
+
+AddOptionMenu "OptionsMenu"
+{
+	StaticText " "
+	Submenu "Coop Finder (aliados)", "CoopFinderOptions"
+}
+
+OptionMenu "CoopFinderOptions"
+{
+	Title "COOP FINDER"
+	StaticText "Teclas", 1
+	Control "Localizar aliados", "coopfind_locate"
+	Control "Chamar aliados", "coopfind_ping"
+	Control "Renascer perto de aliado", "coopfind_respawn"
+	StaticText " "
+	StaticText "Respawn", 1
+	Option "Tecla Usar renasce perto do aliado", "coopfind_respawnnear", "YesNo"
+	Option "Permitir renascer perto (anfitrião)", "coopfind_allowrespawn", "YesNo"
+	StaticText " "
+	StaticText "Chaves", 1
+	Option "Chaves compartilhadas (anfitrião)", "coopfind_sharekeys", "YesNo"
+	StaticText " "
+	StaticText "Tela", 1
+	Slider "Tamanho dos marcadores", "coopfind_scale", 0.5, 2.5, 0.25, 2
+}

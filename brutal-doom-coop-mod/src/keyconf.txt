@@ -1,0 +1,15 @@
+// Coop Finder - teclas
+// Q, R, F, G, H, V, N, J, K, X e O ja sao usadas pelo Brutal Doom,
+// por isso as teclas padrao aqui sao L, B e Y.
+alias coopfind_locate "netevent coopfind_locate"
+alias coopfind_ping "netevent coopfind_ping"
+alias coopfind_respawn "netevent coopfind_respawn"
+
+addkeysection "Coop Finder" CoopFinderKeys
+addmenukey "Localizar aliados" coopfind_locate
+addmenukey "Chamar aliados (mostrar onde estou)" coopfind_ping
+addmenukey "Renascer perto de um aliado (morto)" coopfind_respawn
+
+defaultbind l coopfind_locate
+defaultbind b coopfind_ping
+defaultbind y coopfind_respawn

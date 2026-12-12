@@ -1,0 +1,23 @@
+# ---------------------------------------------------------------
+# Fora do repositorio por questoes legais / de tamanho:
+#  - DOOM2.WAD e outros IWADs sao comerciais (id Software)
+#  - brutalv21.pk3 e do Brutal Doom (Sergeant_Mark_IV), distribuido
+#    pelo autor no ModDB
+#  - GZDoom (exe, dlls, pk3) se baixa no site oficial
+# Cada um monta a propria pasta jogo/ (veja README.md).
+# ---------------------------------------------------------------
+/jogo/*
+!/jogo/COLOQUE_OS_ARQUIVOS_AQUI.txt
+
+*.wad
+*.WAD
+*.pk3
+*.pk7
+*.ipk3
+
+# Arquivos locais da maquina
+*.lnk
+*.ini
+*.log
+log*.txt
+__pycache__/
