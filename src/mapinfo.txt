@@ -1,0 +1,6 @@
+// Coop Finder: so adiciona o event handler (AddEventHandlers soma aos
+// handlers ja existentes; nao substitui nada do Brutal Doom).
+GameInfo
+{
+	AddEventHandlers = "CoopFinderHandler"
+}

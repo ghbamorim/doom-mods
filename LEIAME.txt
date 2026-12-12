@@ -1,0 +1,102 @@
+COOP FINDER - localização de aliados para BRUTAL DOOM no coop (GZDoom)
+=======================================================================
+
+O que o mod faz
+---------------
+  * LOCALIZAR ALIADOS: por 6 segundos aparece um marcador sobre cada
+    aliado, visível através das paredes, com nome e distância em metros.
+    Aliado fora da tela vira uma seta na borda apontando a direção
+    (se ele estiver atrás de você, a seta aparece embaixo).
+    Aliado morto aparece em cinza com "(morto)".
+  * CHAMAR ALIADOS: por 5 segundos você aparece piscando na tela de
+    todos os outros, com o aviso "Fulano está chamando!" e um bipe.
+  * RENASCER PERTO DE UM ALIADO: quando você morre, aparece na tela a
+    opção de renascer ao lado do aliado vivo mais próximo de onde você
+    morreu, em vez de voltar para o começo do mapa.
+
+Tudo passa por "netevent": todos os PCs executam o comando no mesmo
+tic, então a partida não dessincroniza.
+
+TECLAS PADRÃO
+-------------
+  L  - Localizar aliados
+  B  - Chamar aliados (mostrar onde estou)
+  Y  - Renascer perto de um aliado (só quando estiver morto)
+  E  - (Usar) renascer normal, no começo do mapa
+
+  As teclas Q, R, F, G, H, V, N, J, K, X e O já são usadas pelo Brutal
+  Doom (chute, recarregar, lanterna, granada...), por isso o mod usa
+  L, B e Y. Para trocar:
+    Opções > Customize Controls > seção "Coop Finder"
+  ou
+    Opções > Coop Finder (aliados)
+
+OPÇÕES (Opções > Coop Finder (aliados))
+---------------------------------------
+  * Tecla Usar renasce perto do aliado: se "Yes", apertar Usar quando
+    estiver morto também renasce perto do aliado (cada jogador escolhe
+    o seu).
+  * Permitir renascer perto (anfitrião): o anfitrião pode desligar o
+    renascimento perto de aliados para a partida inteira.
+  * Tamanho dos marcadores.
+
+  Pelo console (tecla `):
+    coopfind_respawnnear 1      Usar = renascer perto do aliado
+    coopfind_allowrespawn 0     (anfitrião) desliga o recurso
+    coopfind_scale 1.5          marcadores maiores
+
+COMO JOGAR EM COOP (2 a 8 jogadores)
+------------------------------------
+  Jeito fácil: dê dois cliques em "Brutal Doom Coop" (atalho na área
+  de trabalho ou na pasta do projeto) e escolha:
+    1) Hospedar    - você é o anfitrião; informe quantos jogadores
+                     (contando você), a dificuldade e o mapa.
+    2) Entrar      - digite o IP do anfitrião.
+    3) Teste local - abre 2 janelas no mesmo PC (host + join 127.0.0.1).
+
+  O jogo só começa quando todos entrarem.
+
+  Pela linha de comando (dentro da pasta "jogo"):
+    Anfitrião (exemplo com 3 jogadores):
+      gzdoom -iwad DOOM2.WAD -file brutalv21.pk3 coopfinder.pk3 -host 3 -netmode 1 -skill 3 -warp 01
+    Os outros:
+      gzdoom -iwad DOOM2.WAD -file brutalv21.pk3 coopfinder.pk3 -join IP_DO_ANFITRIAO
+
+  IMPORTANTE
+    * Todos precisam da MESMA versão do GZDoom (a da pasta "jogo"), do
+      MESMO brutalv21.pk3 e do MESMO coopfinder.pk3, carregados nessa
+      ordem (o coopfinder.pk3 sempre DEPOIS do Brutal Doom).
+      O jeito mais simples: copie a pasta inteira do projeto para cada
+      amigo.
+    * Porta UDP 5029 no anfitrião. Pela internet o anfitrião precisa
+      liberá-la no roteador, ou usem uma VPN de jogo (Radmin VPN,
+      ZeroTier, Tailscale) e usem o IP que ela mostrar.
+    * -netmode 1 (packet server) é o mais estável pela internet: só o
+      anfitrião precisa estar acessível.
+    * Para mudar seu nome: Opções > Player Setup, ou no console
+      name "SeuNome" (o menu .bat também pergunta).
+    * Opção útil no anfitrião: +sv_cooploseinventory false
+
+ARQUIVOS DO PROJETO
+-------------------
+  Brutal Doom Coop.bat   menu para hospedar / entrar / testar
+  Brutal Doom Coop.lnk   atalho para o menu (também na área de trabalho)
+  jogo\                  GZDoom 4.12 + DOOM2.WAD + Brutal Doom v21 + coopfinder.pk3
+  src\                   código-fonte do mod (ZScript, MAPINFO, KEYCONF...)
+  tools\build.py         gera jogo\coopfinder.pk3 a partir de src\
+  tools\gerar_sons.py    gera os sons do mod (src\sounds)
+
+  Para recompilar depois de mexer no código:
+    python tools\build.py
+
+COMPATIBILIDADE COM O BRUTAL DOOM
+---------------------------------
+  * Todos os nomes usam o prefixo CoopFinder / coopfind_ (classes,
+    CVars, aliases, sons), sem colisão com o Brutal Doom.
+  * O MAPINFO só usa "AddEventHandlers" (soma, não substitui); o Brutal
+    Doom não define GameInfo nem event handlers.
+  * Não altera classes de jogador, armas, HUD nem SBARINFO do Brutal Doom.
+  * Os marcadores são projetados dentro da área real da visão 3D, então
+    ficam certos com a barra de status do Brutal Doom, com a HUD de tela
+    cheia e com a tela reduzida.
+  * Não funciona no Zandronum (ele não suporta ZScript).

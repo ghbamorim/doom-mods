@@ -1,0 +1,9 @@
+// Coop Finder
+// Anfitriao: permite renascer perto de um aliado
+server bool coopfind_allowrespawn = true;
+// Cada jogador: a tecla "Usar" (morto) tambem renasce perto do aliado
+user bool coopfind_respawnnear = false;
+// Tamanho dos marcadores/textos
+user float coopfind_scale = 1.0;
+// Depuracao: ao localizar, marca tambem os monstros (testar projecao sozinho)
+nosave noarchive bool coopfind_debugmonsters = false;

@@ -1,0 +1,4 @@
+// Coop Finder - sons proprios (lumps cfping/cfscan/cfspawn em sounds/)
+coopfind/ping   cfping
+coopfind/scan   cfscan
+coopfind/spawn  cfspawn
