@@ -1,4 +1,4 @@
-"""Empacota src/ em jogo/coopfinder.pk3 (zip com barras '/', como o GZDoom espera).
+"""Empacota src/ em coopfinder.pk3 (na pasta deste mod) (zip com barras '/', como o GZDoom espera).
 
     python tools/build.py
 """
@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
-OUT = ROOT / "jogo" / "coopfinder.pk3"
+OUT = ROOT / "coopfinder.pk3"
 
 files = sorted(p for p in SRC.rglob("*") if p.is_file())
 OUT.parent.mkdir(parents=True, exist_ok=True)

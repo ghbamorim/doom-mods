@@ -40,7 +40,7 @@ Only source code. No game data, engine files or copyrighted music are included.
 
 ### Files you must provide
 
-Copy these into the repository root. They are ignored by git.
+The game files go in the shared `jogo/` folder at the root of the doom-mods repository, next to this folder, and are used by every mod. Only `fury-music.mp3` goes in this folder. None of them are tracked by git.
 
 | File | Purpose |
 |------|---------|
@@ -48,7 +48,7 @@ Copy these into the repository root. They are ignored by git.
 | `DOOM2.WAD` | IWAD (required) |
 | `brutalv21.pk3` | Brutal Doom v21. Optional for FORTE01; required for the vehicles in FORTE02. |
 | `DOOM.WAD` | Optional. The build extracts the E1M5 music from it. |
-| `fury-music.mp3` | Optional. Any MP3 of your choice, played in a loop during fury mode. |
+| `fury-music.mp3` | Optional, in this folder. Any MP3 of your choice, played in a loop during fury mode. |
 
 ### Music
 
@@ -60,7 +60,7 @@ The level picks at random between three tracks:
 
 The first two are read directly from your `DOOM2.WAD`. **Suspense** is extracted at build time from your own `DOOM.WAD`.
 
-For the fury mode soundtrack, place an MP3 file named exactly **`fury-music.mp3`** in the repository root before building. It plays from the start, in a loop, each time fury mode begins.
+For the fury mode soundtrack, place an MP3 file named exactly **`fury-music.mp3`** in this folder before building. It plays from the start, in a loop, each time fury mode begins.
 
 The extracted tracks and the MP3 are packed into `fortaleza_music.pk3`. This local package is for your own use only: do not commit or redistribute it. If `DOOM.WAD` or the MP3 is missing, the mod still works. It skips the missing track, and fury mode keeps the normal music playing.
 

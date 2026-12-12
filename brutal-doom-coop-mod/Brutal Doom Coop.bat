@@ -1,10 +1,28 @@
 @echo off
 chcp 65001 >nul
 setlocal EnableDelayedExpansion
-cd /d "%~dp0jogo"
 title Brutal Doom Coop (Coop Finder)
+rem O jogo (GZDoom, DOOM2.WAD, brutalv21.pk3) fica na pasta comum "jogo",
+rem ao lado das pastas dos mods. O coopfinder.pk3 fica nesta pasta.
+set "MOD=%~dp0coopfinder.pk3"
+set "JOGO=%~dp0..\jogo"
+if not exist "%JOGO%\gzdoom.exe" (
+    echo Pasta do jogo nao encontrada: %JOGO%
+    echo Coloque o GZDoom, o DOOM2.WAD e o brutalv21.pk3 na pasta "jogo" ao lado das pastas dos mods.
+    pause
+    exit /b 1
+)
+rem Recompila o mod a partir de src\ (leva menos de 1 segundo).
+where python >nul 2>nul
+if not errorlevel 1 python "%~dp0tools\build.py" >nul
+if not exist "%MOD%" (
+    echo coopfinder.pk3 nao encontrado. Instale o Python 3 e rode: python tools\build.py
+    pause
+    exit /b 1
+)
+cd /d "%JOGO%"
 
-set "BASE=-iwad DOOM2.WAD -file brutalv21.pk3 coopfinder.pk3"
+set "BASE=-iwad DOOM2.WAD -file brutalv21.pk3 "%MOD%""
 
 :menu
 cls

@@ -25,17 +25,18 @@ src/                  código do mod (vira coopfinder.pk3)
   menudef.txt         submenu em Opções
   cvarinfo.txt        opções (coopfind_*)
   sndinfo.txt, sounds/
-tools/build.py        empacota src/ em jogo/coopfinder.pk3
+tools/build.py        empacota src/ em coopfinder.pk3 (nesta pasta)
 tools/gerar_sons.py   gera os sons (src/sounds)
 Brutal Doom Coop.bat  menu: hospedar / entrar / teste local / sozinho
 LEIAME.txt            manual do jogador (também vai dentro do pk3)
-jogo/                 NÃO versionada (veja abaixo)
+../jogo/              pasta comum do jogo, ao lado dos mods (NÃO versionada)
 ```
 
-## Montando a pasta `jogo/`
+## A pasta comum `jogo/`
 
 Por questões legais, o repositório **não** inclui o Doom II, o Brutal Doom nem o GZDoom.
-Coloque em `jogo/`:
+O jogo fica na pasta `jogo/` da raiz do repositório, ao lado de `brutal-doom-coop-mod/`
+e dos outros mods, e é usada por todos eles. Coloque em `jogo/`:
 
 - **GZDoom 4.12** completo (exe, dlls e pk3s): <https://zdoom.org/downloads>
 - **DOOM2.WAD**: sua cópia do Doom II (Steam/GOG)
@@ -47,7 +48,7 @@ Depois gere o mod (requer Python 3):
 python tools/build.py
 ```
 
-e abra `Brutal Doom Coop.bat`. Ordem de carga: `-iwad DOOM2.WAD -file brutalv21.pk3 coopfinder.pk3`
+e abra `Brutal Doom Coop.bat` (ele também recompila o mod se o Python estiver instalado). Ordem de carga: `-iwad DOOM2.WAD -file brutalv21.pk3 coopfinder.pk3`
 (o Coop Finder sempre **depois** do Brutal Doom).
 
 ## Jogando em rede

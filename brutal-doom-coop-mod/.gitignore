@@ -4,10 +4,8 @@
 #  - brutalv21.pk3 e do Brutal Doom (Sergeant_Mark_IV), distribuido
 #    pelo autor no ModDB
 #  - GZDoom (exe, dlls, pk3) se baixa no site oficial
-# Cada um monta a propria pasta jogo/ (veja README.md).
+# O jogo fica na pasta comum ../jogo/ (veja o README da raiz).
 # ---------------------------------------------------------------
-/jogo/*
-!/jogo/COLOQUE_OS_ARQUIVOS_AQUI.txt
 
 *.wad
 *.WAD

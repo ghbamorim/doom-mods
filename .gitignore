@@ -1,0 +1,4 @@
+# Pasta comum do jogo: GZDoom, WADs (comerciais, id Software) e Brutal Doom
+# (Sergeant_Mark_IV, distribuido no ModDB) nao vao para o git.
+/jogo/*
+!/jogo/COLOQUE_OS_ARQUIVOS_AQUI.txt

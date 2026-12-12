@@ -63,7 +63,8 @@ COMO JOGAR EM COOP (2 a 8 jogadores)
 
   O jogo só começa quando todos entrarem.
 
-  Pela linha de comando (dentro da pasta "jogo"):
+  Pela linha de comando (dentro da pasta "jogo", com o caminho
+  completo do coopfinder.pk3):
     Anfitrião (exemplo com 3 jogadores):
       gzdoom -iwad DOOM2.WAD -file brutalv21.pk3 coopfinder.pk3 -host 3 -netmode 1 -skill 3 -warp 01
     Os outros:
@@ -73,7 +74,8 @@ COMO JOGAR EM COOP (2 a 8 jogadores)
     * Todos precisam da MESMA versão do GZDoom (a da pasta "jogo"), do
       MESMO brutalv21.pk3 e do MESMO coopfinder.pk3, carregados nessa
       ordem (o coopfinder.pk3 sempre DEPOIS do Brutal Doom).
-      O jeito mais simples: copie a pasta inteira do projeto para cada
+      O jeito mais simples: copie a pasta doom-mods inteira (com a
+      pasta "jogo" e a pasta do mod) para cada
       amigo.
     * Porta UDP 5029 no anfitrião. Pela internet o anfitrião precisa
       liberá-la no roteador, ou usem uma VPN de jogo (Radmin VPN,
@@ -88,9 +90,11 @@ ARQUIVOS DO PROJETO
 -------------------
   Brutal Doom Coop.bat   menu para hospedar / entrar / testar
   Brutal Doom Coop.lnk   atalho para o menu (também na área de trabalho)
-  jogo\                  GZDoom 4.12 + DOOM2.WAD + Brutal Doom v21 + coopfinder.pk3
+  ..\jogo\               pasta comum do jogo, ao lado dos mods:
+                         GZDoom 4.12 + DOOM2.WAD + Brutal Doom v21
+  coopfinder.pk3         o mod pronto (gerado por tools\build.py)
   src\                   código-fonte do mod (ZScript, MAPINFO, KEYCONF...)
-  tools\build.py         gera jogo\coopfinder.pk3 a partir de src\
+  tools\build.py         gera coopfinder.pk3 a partir de src\
   tools\gerar_sons.py    gera os sons do mod (src\sounds)
 
   Para recompilar depois de mexer no código:

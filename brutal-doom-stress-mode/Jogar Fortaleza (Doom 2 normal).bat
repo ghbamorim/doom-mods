@@ -18,4 +18,11 @@ exit /b 1
 :jogar
 set MUSIC=
 if exist fortaleza_music.pk3 set MUSIC=fortaleza_music.pk3
-start "" gzdoom.exe -iwad DOOM2.WAD -file fortaleza.pk3 %MUSIC% +map FORTE01
+set "JOGO=%~dp0..\jogo"
+if not exist "%JOGO%\gzdoom.exe" (
+    echo Pasta do jogo nao encontrada: %JOGO%
+    echo Coloque o GZDoom, o DOOM2.WAD e o brutalv21.pk3 na pasta "jogo" ao lado das pastas dos mods.
+    pause
+    exit /b 1
+)
+start "" "%JOGO%\gzdoom.exe" -iwad "%JOGO%\DOOM2.WAD" -file fortaleza.pk3 %MUSIC% +map FORTE01

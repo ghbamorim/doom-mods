@@ -1,0 +1,12 @@
+Pasta comum do jogo, usada por todos os mods (brutal-doom-coop-mod,
+brutal-doom-stress-mode...). Ela nao vai para o git. Coloque aqui:
+
+  gzdoom.exe e os demais arquivos do GZDoom 4.12 (dlls, gzdoom.pk3,
+  lights.pk3, brightmaps.pk3, game_support.pk3, game_widescreen_gfx.pk3,
+  soundfonts\, fm_banks\)      -> https://zdoom.org/downloads
+  DOOM2.WAD                    -> sua copia do Doom II (Steam/GOG)
+  brutalv21.pk3                -> Brutal Doom v21 (ModDB)
+  DOOM.WAD (opcional)          -> sua copia do Doom; o brutal-doom-stress-mode
+                                  tira dela a musica E1M5
+
+Os .pk3 de cada mod sao gerados dentro da pasta do proprio mod.

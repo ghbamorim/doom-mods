@@ -15,6 +15,14 @@ import forte02
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
+# Arquivos do jogo (WADs) ficam na pasta comum "jogo", ao lado das pastas dos
+# mods (doom-mods/jogo). Se não estiverem lá, procura na pasta deste mod.
+JOGO = os.path.join(os.path.dirname(RAIZ), "jogo")
+
+
+def arquivo_jogo(nome):
+    caminho = os.path.join(JOGO, nome)
+    return caminho if os.path.exists(caminho) else os.path.join(RAIZ, nome)
 
 # --------------------------------------------------------------------------
 # Mapas + validação de texturas contra o DOOM2.WAD
@@ -22,7 +30,7 @@ RAIZ = os.path.dirname(AQUI)
 
 
 def ler_nomes_doom2():
-    caminho = os.path.join(RAIZ, "DOOM2.WAD")
+    caminho = arquivo_jogo("DOOM2.WAD")
     with open(caminho, "rb") as fh:
         d = fh.read()
     _, n, o = struct.unpack("<4sii", d[:12])
@@ -110,7 +118,7 @@ MUSICAS = [  # (lump, wad de origem, extrair para o pk3 local?, duração padrã
 musicas_locais = {}
 duracoes = []
 for nome, wadn, extrair, padrao in MUSICAS:
-    caminho_wad = os.path.join(RAIZ, wadn)
+    caminho_wad = arquivo_jogo(wadn)
     try:
         dados = ler_lump(caminho_wad, nome)
     except (OSError, KeyError):
