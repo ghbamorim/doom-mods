@@ -1,0 +1,106 @@
+{
+  "_comentario": "Fonte unica das regras. 'zonas' e a arena DIRIA01; nos mapas do DOOM2.WAD as 4 zonas sao geradas pelo build (tools/zonas.py) com os nomes de 'zonas_doom2', da entrada ao fim do mapa.",
+  "monstros": [
+    "Zombieman",
+    "ShotgunGuy",
+    "ChaingunGuy",
+    "DoomImp",
+    "Demon",
+    "Spectre",
+    "LostSoul",
+    "Cacodemon",
+    "HellKnight",
+    "Revenant",
+    "Fatso",
+    "Arachnotron",
+    "BaronOfHell"
+  ],
+  "zonas": [
+    {
+      "nome": "patio",
+      "x0": 0,
+      "y0": 0,
+      "x1": 512,
+      "y1": 512
+    },
+    {
+      "nome": "armazem",
+      "x0": 768,
+      "y0": 0,
+      "x1": 1280,
+      "y1": 512
+    },
+    {
+      "nome": "capela",
+      "x0": 768,
+      "y0": 768,
+      "x1": 1280,
+      "y1": 1280
+    },
+    {
+      "nome": "torre",
+      "x0": 0,
+      "y0": 768,
+      "x1": 512,
+      "y1": 1280
+    }
+  ],
+  "zonas_doom2": [
+    "entrada",
+    "meio",
+    "fundo",
+    "final"
+  ],
+  "limites": {
+    "qtd_max_por_spawn": 4,
+    "qtd_max_por_onda": 8,
+    "vivos_max": 20,
+    "radio_max_chars": 90
+  },
+  "fuga_segundos": 8,
+  "tokens_fatality": [
+    "ZombieManFatality",
+    "ZombieManFatality2",
+    "ZombieManFatality3",
+    "ZombieManFatality4",
+    "ZombieManFatality5",
+    "ImpFatality",
+    "ImpFatality2",
+    "ImpFatality3",
+    "ImpFatality4",
+    "SergeantFatality",
+    "SergeantFatality2",
+    "SergeantFatality3",
+    "SergeantFatality4",
+    "SergeantFatality5",
+    "ComandoFatality",
+    "ComandoFatality2",
+    "LostSoulFatality",
+    "DemonFatality",
+    "DemonFatality2",
+    "DemonFatality3",
+    "CacoDemonFatality",
+    "CacoDemonFatality2",
+    "RevenantFatality",
+    "RevenantFatality2",
+    "PEFatality",
+    "FatsoFatality",
+    "BaronFatality",
+    "BelphegorFatality",
+    "HKFatality",
+    "HKFatality2",
+    "HKFatality3",
+    "ArachnotronFatality",
+    "ArachnotronFatality2",
+    "ArachnotronXFatality",
+    "ArachnotronXFatality2",
+    "Arachnotron2FatalityA",
+    "Arachnotron2FatalityB",
+    "ArchVileFatality",
+    "ArchVileFatality2",
+    "VolcabusFatality",
+    "VolcabusFatality2",
+    "MastermindFatality",
+    "CyberdemonFatality"
+  ]
+}

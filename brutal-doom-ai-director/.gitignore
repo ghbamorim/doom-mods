@@ -1,0 +1,11 @@
+# Chaves de API: so no .env local, nunca no git nem no pk3.
+.env
+
+# Gerados pelo build e pelo jogo
+*.pk3
+build/
+runtime/
+__pycache__/
+*.ini
+*.log
+*.lnk
