@@ -1,0 +1,9 @@
+// Diretor IA: arena pequena com 4 zonas (gerada por tools/build.py).
+map DIRIA01 "Arena do Diretor"
+{
+	sky1 = "SKY1", 0
+	music = "D_RUNNIN"
+	next = "DIRIA01"
+	par = 0
+	author = "Diretor IA"
+}

@@ -1,0 +1,323 @@
+// Diretor IA: lado do jogo (ACS).
+//
+// Conversa com o diretor em Python (diretor/) assim:
+//   jogo -> Python : Log("[DIRETOR] {json}") cai no console e no +logfile.
+//   Python -> jogo : comandos de console (pukename DIR_*) num arquivo que o
+//                    alias "diretor_poll" executa (exec) a cada 10 tics.
+// Todo comando leva um numero de sequencia (seq) como 1o argumento: o mesmo
+// arquivo e executado varias vezes, entao comandos ja vistos sao ignorados.
+// Os scripts de um mesmo lote podem rodar fora de ordem, por isso a memoria
+// e um anel com os ultimos seqs vistos (e nao so o maior).
+//
+// Funciona na arena DIRIA01 e nos mapas do DOOM2.WAD (MAP01-MAP32): cada mapa
+// tem 4 zonas, cada zona uma lista de pontos (posicoes originais de monstros e
+// itens) e um MapSpot (TID 7101-7104) criado no inicio do mapa. O SpawnSpot usa
+// sempre esse MapSpot; o script so o move para o ponto escolhido.
+//
+// diretor_dados.acs e gerado pelo tools/build.py.
+
+#library "DIRETOR"
+#include "zcommon.acs"
+#include "diretor_dados.acs"
+
+#define TID_MONSTRO   7000   // todo monstro criado pelo diretor
+#define TID_ZONA      7101   // MapSpot da zona z = TID_ZONA + z
+#define TID_JOGADOR   7999   // usado so se o jogador nao tiver TID
+#define TID_DESCARTE  7998   // spot antigo, ate sumir de fato
+#define HUD_RADIO     7100
+#define HUD_AVISO     7101
+#define HUD_ZONA      7102
+#define HUD_INFO      7103
+#define PASSO         5      // tics entre verificacoes do laco principal
+#define MEMORIA_SEQ   64
+#define LONGE_JOGADOR 320    // preferir pontos a mais que isto do jogador
+#define PERTO_DEMAIS  128    // nunca nascer a menos que isto
+#define LIMPEZA_TICS  175    // "so o diretor": limpa o mapa nos primeiros 5 s
+
+int seqVistos[MEMORIA_SEQ];
+int seqPos = 0;
+int mapa = -1;
+int zonaAtual = -1;
+int tidJogador = 0;
+int emFatality = 0;
+int fatalidades = 0;
+int fugaTics = 0;
+int limpezaTics = 0;
+
+int OFF_X[5] = { 0, 64, -64, 0, 0 };
+int OFF_Y[5] = { 0, 0, 0, 64, -64 };
+
+function int AchaMapa(void)
+{
+	str nome = StrParam(n:PRINTNAME_LEVEL);
+	for (int i = 0; i < NUM_MAPAS; i++)
+	{
+		if (!StrICmp(nome, MAPA_NOME[i])) return i;
+	}
+	return -1;
+}
+
+function int SeqNova(int seq)
+{
+	if (seq <= 0) return 0;
+	for (int i = 0; i < MEMORIA_SEQ; i++)
+	{
+		if (seqVistos[i] == seq) return 0;
+	}
+	seqVistos[seqPos] = seq;
+	seqPos = (seqPos + 1) % MEMORIA_SEQ;
+	return 1;
+}
+
+function void Ack(int seq, int feitos)
+{
+	Log(s:"[DIRETOR] {\"ack\":", d:seq, s:",\"feitos\":", d:feitos, s:"}");
+}
+
+// Zona do ponto de spawn mais proximo do jogador.
+function int ZonaDe(int x, int y)
+{
+	if (mapa < 0) return -1;
+	int melhor = -1, dmin = 0x7FFFFFFF;
+	for (int p = MAPA_P0[mapa]; p < MAPA_P1[mapa]; p++)
+	{
+		int d = VectorLength(PT_X[p] - x, PT_Y[p] - y);
+		if (d < dmin) { dmin = d; melhor = PT_ZONA[p]; }
+	}
+	return melhor;
+}
+
+function str NomeZona(int z)
+{
+	if (z < 0 || mapa < 0) return "nenhuma";
+	return ZONA_NOME[mapa * NUM_ZONAS + z];
+}
+
+// Poe o MapSpot da zona em (x, y), no chao daquele ponto. Recria o spot:
+// SpawnForced nao testa a altura (z = 0 pode estar abaixo do chao) e o
+// SetActorPosition depois o assenta no chao do setor de (x, y). O spot velho
+// troca de TID antes de ser removido: o Thing_Remove so vale na tic seguinte,
+// e o SpawnSpot criaria monstros nele tambem.
+function void MoveSpot(int tid, int x, int y)
+{
+	Thing_ChangeTID(tid, TID_DESCARTE);
+	Thing_Remove(TID_DESCARTE);
+	SpawnForced("DiretorPontoZona", x << 16, y << 16, 0, tid, 0);
+	SetActorPosition(tid, x << 16, y << 16, GetActorFloorZ(tid), 0);
+}
+
+function void CriaSpots(void)
+{
+	for (int z = 0; z < NUM_ZONAS; z++)
+	{
+		int tid = TID_ZONA + z;
+		if (IsTIDUsed(tid)) continue;
+		for (int p = MAPA_P0[mapa]; p < MAPA_P1[mapa]; p++)
+		{
+			if (PT_ZONA[p] == z)
+			{
+				MoveSpot(tid, PT_X[p], PT_Y[p]);
+				break;
+			}
+		}
+	}
+}
+
+// Estado curto em JSON. O ativador precisa ser o jogador.
+function void LogEstado(str evento)
+{
+	Log(s:"[DIRETOR] {\"evento\":\"", s:evento,
+		s:"\",\"mapa\":\"", n:PRINTNAME_LEVEL,
+		s:"\",\"zona\":\"", s:NomeZona(zonaAtual),
+		s:"\",\"vida\":", d:GetActorProperty(0, APROP_Health),
+		s:",\"municao\":{\"balas\":", d:CheckInventory("Clip2") + CheckInventory("Clip"),
+		s:",\"cartuchos\":", d:CheckInventory("AmmoShell") + CheckInventory("Shell"),
+		s:",\"foguetes\":", d:CheckInventory("AmmoRocket") + CheckInventory("RocketAmmo"),
+		s:",\"celulas\":", d:CheckInventory("AmmoCell") + CheckInventory("Cell"),
+		s:"},\"kills\":", d:GetLevelInfo(LEVELINFO_KILLED_MONSTERS),
+		s:",\"vivos\":", d:GetLevelInfo(LEVELINFO_TOTAL_MONSTERS) - GetLevelInfo(LEVELINFO_KILLED_MONSTERS),
+		s:",\"vivos_diretor\":", d:ThingCount(T_NONE, TID_MONSTRO),
+		s:",\"fatalidades\":", d:fatalidades,
+		s:"}");
+}
+
+function void Aviso(str texto)
+{
+	SetFont("BIGFONT");
+	HudMessage(s:texto; HUDMSG_FADEOUT, HUD_AVISO, CR_RED, 0.5, 0.3, 2.0, 1.0);
+}
+
+// Fatality: todos os monstros por perto ganham FRIGHTENED (DECORATE
+// DiretorGritoMedo / DiretorMedo) e, no fim da fuga, perdem.
+function void IniciaFuga(void)
+{
+	SpawnForced("DiretorGritoMedo", GetActorX(0), GetActorY(0), GetActorZ(0), 0, 0);
+	SetActorFlag(TID_MONSTRO, "FRIGHTENED", 1);
+	fugaTics = FUGA_TICS;
+	Aviso("OS DEMONIOS FOGEM!");
+}
+
+function void FimFuga(void)
+{
+	SpawnForced("DiretorGritoCoragem", GetActorX(0), GetActorY(0), GetActorZ(0), 0, 0);
+	SetActorFlag(TID_MONSTRO, "FRIGHTENED", 0);
+}
+
+// Modo "so o diretor" (CVar diretor_limpo): remove os monstros originais do
+// mapa. Repete por alguns segundos para pegar os que o Brutal Doom cria com
+// atraso (spawners). Os do diretor tem DiretorMarca e ficam.
+function void Limpeza(void)
+{
+	if (limpezaTics >= LIMPEZA_TICS) return;
+	limpezaTics += PASSO;
+	if (!GetCVar("diretor_limpo")) return;
+	SpawnForced("DiretorGritoLimpeza", GetActorX(0), GetActorY(0), GetActorZ(0), 0, 0);
+}
+
+function void VerificaFatality(void)
+{
+	int ativa = 0;
+	for (int i = 0; i < NUM_TOKENS; i++)
+	{
+		if (CheckInventory(FATAL_TOKEN[i])) { ativa = 1; break; }
+	}
+	if (ativa && !emFatality)
+	{
+		fatalidades++;
+		IniciaFuga();
+		LogEstado("fatality");
+	}
+	emFatality = ativa;
+
+	if (fugaTics > 0)
+	{
+		fugaTics -= PASSO;
+		if (fugaTics <= 0) FimFuga();
+	}
+}
+
+script "DIR_Main" ENTER
+{
+	mapa = AchaMapa();
+	if (mapa < 0) terminate;
+	limpezaTics = 0;
+	tidJogador = ActivatorTID();
+	if (tidJogador == 0)
+	{
+		Thing_ChangeTID(0, TID_JOGADOR);
+		tidJogador = TID_JOGADOR;
+	}
+	CriaSpots();
+	// Primeiras limpezas antes do estado inicial, para a IA ja ver o mapa vazio.
+	for (int t = 0; t < 4; t++) { Limpeza(); Delay(PASSO); }
+	zonaAtual = ZonaDe(GetActorX(0) >> 16, GetActorY(0) >> 16);
+	LogEstado("inicio");
+
+	while (TRUE)
+	{
+		Limpeza();
+		if (GetActorProperty(0, APROP_Health) > 0)
+		{
+			int z = ZonaDe(GetActorX(0) >> 16, GetActorY(0) >> 16);
+			if (z >= 0 && z != zonaAtual)
+			{
+				zonaAtual = z;
+				LogEstado("zona");
+				SetFont("SMALLFONT");
+				HudMessage(s:"Zona: ", s:NomeZona(z); HUDMSG_FADEOUT, HUD_ZONA, CR_GOLD, 0.05, 0.12, 1.5, 0.5);
+			}
+			VerificaFatality();
+		}
+		Delay(PASSO);
+	}
+}
+
+// pukename DIR_Estado <seq>: o Python pede o estado (a cada 10-15 s).
+script "DIR_Estado" (int seq)
+{
+	if (!SeqNova(seq)) terminate;
+	LogEstado("pedido");
+	Ack(seq, 1);
+}
+
+// Tenta criar um monstro num ponto sorteado da zona; distMin evita o jogador.
+function int TentaSpawn(int tipo, int zona, int distMin)
+{
+	int tid = TID_ZONA + zona;
+	int px = GetActorX(0) >> 16, py = GetActorY(0) >> 16;
+	int m = 0, p;
+	for (p = MAPA_P0[mapa]; p < MAPA_P1[mapa]; p++)
+		if (PT_ZONA[p] == zona) m++;
+	if (m == 0) return 0;
+	int sorteio = random(0, m - 1);
+	for (int k = 0; k < m; k++)
+	{
+		// (sorteio + k)-esimo ponto da zona
+		int alvo = (sorteio + k) % m, i = 0;
+		for (p = MAPA_P0[mapa]; p < MAPA_P1[mapa]; p++)
+		{
+			if (PT_ZONA[p] != zona) continue;
+			if (i == alvo) break;
+			i++;
+		}
+		if (VectorLength(PT_X[p] - px, PT_Y[p] - py) < distMin) continue;
+		for (int o = 0; o < 5; o++)
+		{
+			MoveSpot(tid, PT_X[p] + OFF_X[o], PT_Y[p] + OFF_Y[o]);
+			if (SpawnSpot(TIPO_CLASSE[tipo], tid, TID_MONSTRO, random(0, 255)))
+			{
+				SpawnSpot("DiretorPortal", tid, 0, 0);
+				return 1;
+			}
+		}
+	}
+	return 0;
+}
+
+// pukename DIR_Spawn <seq> <tipo> <qtd> <zona>: tipo e zona sao indices
+// (regras.json / zonas do mapa); tudo e validado de novo aqui.
+script "DIR_Spawn" (int seq, int tipo, int qtd, int zona)
+{
+	if (!SeqNova(seq)) terminate;
+	if (mapa < 0 || tipo < 0 || tipo >= NUM_TIPOS || zona < 0 || zona >= NUM_ZONAS || qtd < 1)
+	{
+		Ack(seq, 0);
+		terminate;
+	}
+	if (qtd > QTD_MAX) qtd = QTD_MAX;
+	if (ThingCount(T_NONE, TID_MONSTRO) + qtd > VIVOS_MAX)
+		qtd = VIVOS_MAX - ThingCount(T_NONE, TID_MONSTRO);
+
+	int feitos = 0;
+	for (int i = 0; i < qtd; i++)
+	{
+		// Sem "||": no ACS ele avalia os dois lados e criaria dois monstros.
+		if (TentaSpawn(tipo, zona, LONGE_JOGADOR)) feitos++;
+		else if (TentaSpawn(tipo, zona, PERTO_DEMAIS)) feitos++;
+	}
+	if (feitos > 0)
+	{
+		// Novos monstros ja vem atras do jogador (e fogem, se houver fuga).
+		Thing_Hate(TID_MONSTRO, tidJogador, 0);
+		GiveActorInventory(TID_MONSTRO, "DiretorMarca", 1);
+		if (fugaTics > 0) SetActorFlag(TID_MONSTRO, "FRIGHTENED", 1);
+	}
+	Ack(seq, feitos);
+}
+
+// pukename DIR_Radio <seq>: mostra diretor_radio (fala) e diretor_info
+// (quem decidiu e o que mandou), para ver a IA trabalhando.
+script "DIR_Radio" (int seq)
+{
+	if (!SeqNova(seq)) terminate;
+	SetFont("SMALLFONT");
+	SetHudSize(640, 480, 0);
+	SetHudClipRect(60, 0, 520, 480, 520);
+	HudMessage(s:"\cdRADIO:\c- ", s:GetCVarString("diretor_radio");
+		HUDMSG_FADEOUT, HUD_RADIO, CR_WHITE, 320.0, 392.0, 7.0, 1.5);
+	HudMessage(s:GetCVarString("diretor_info");
+		HUDMSG_FADEOUT, HUD_INFO, CR_GRAY, 320.0, 420.0, 7.0, 1.5);
+	SetHudClipRect(0, 0, 0, 0, 0);
+	SetHudSize(0, 0, 0);
+	Ack(seq, 1);
+}

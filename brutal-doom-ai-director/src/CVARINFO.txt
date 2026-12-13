@@ -1,0 +1,9 @@
+// Texto do radio, escrito pelo diretor em Python (set diretor_radio "...").
+server noarchive string diretor_radio = "";
+// Comando mudo que mantem runtime/comandos.cfg nunca vazio.
+server noarchive int diretor_ping = 0;
+// Linha de informacao do rodape: quem decidiu (Groq ou IA padrao) e o que mandou.
+server noarchive string diretor_info = "";
+// 1 = remove os monstros originais do mapa (so ficam os do diretor). O launcher
+// escreve runtime/opcoes.cfg, que o diretor_boot.cfg executa.
+server noarchive int diretor_limpo = 0;
